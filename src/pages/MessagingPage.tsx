@@ -28,7 +28,8 @@ export const MessagingPage: React.FC = () => {
   const [newMessage, setNewMessage] = useState('');
   const [loading, setLoading] = useState(true);
   const [productInfo, setProductInfo] = useState<any>(null);
-  const [userInfo, setUserInfo] = useState<any>(null);
+  const [currentUserInfo, setCurrentUserInfo] = useState<any>(null);
+  const [otherUserInfo, setOtherUserInfo] = useState<any>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const userId = localStorage.getItem('userId');
   
@@ -57,13 +58,30 @@ export const MessagingPage: React.FC = () => {
       const userType = localStorage.getItem('userType');
       if (userType === 'fournisseur') {
         const response = await apiService.getFournisseur(userId!);
-        setUserInfo(response.data);
+        setCurrentUserInfo(response.data);
       } else {
         const response = await apiService.getClient(userId!);
-        setUserInfo(response.data);
+        setCurrentUserInfo(response.data);
       }
     } catch (error) {
       console.error('Erreur chargement utilisateur:', error);
+    }
+  };
+
+  const loadOtherUserInfo = async (otherUserId: string) => {
+    try {
+      // Essayer d'abord comme fournisseur
+      try {
+        const response = await apiService.getFournisseur(otherUserId);
+        setOtherUserInfo({...response.data, type: 'fournisseur'});
+      } catch {
+        // Si échec, essayer comme client
+        const response = await apiService.getClient(otherUserId);
+        setOtherUserInfo({...response.data, type: 'client'});
+      }
+    } catch (error) {
+      console.error('Erreur chargement autre utilisateur:', error);
+      setOtherUserInfo({nom: 'Utilisateur', type: 'unknown'});
     }
   };
 
@@ -76,11 +94,22 @@ export const MessagingPage: React.FC = () => {
       
       if (existingConv) {
         setActiveConversation(existingConv);
+        loadOtherUserInfo(supplierId);
       } else {
         createNewConversation(supplierId, productId);
+        loadOtherUserInfo(supplierId);
       }
     }
   }, [conversations, productId, supplierId]);
+
+  useEffect(() => {
+    if (activeConversation) {
+      const otherUserId = activeConversation.participants.find(p => p !== userId);
+      if (otherUserId) {
+        loadOtherUserInfo(otherUserId);
+      }
+    }
+  }, [activeConversation]);
 
   useEffect(() => {
     scrollToBottom();
@@ -192,19 +221,19 @@ export const MessagingPage: React.FC = () => {
                   >
                     <ArrowLeft className="h-5 w-5" />
                   </button>
-                  {userInfo?.photoUrl ? (
+                  {otherUserInfo?.photoUrl ? (
                     <img 
-                      src={userInfo.photoUrl} 
-                      alt={userInfo.nom}
+                      src={otherUserInfo.photoUrl} 
+                      alt={otherUserInfo.nom}
                       className="w-10 h-10 object-cover rounded-2xl"
                     />
                   ) : (
                     <div className="w-10 h-10 bg-gradient-to-br from-blue-500 to-purple-600 rounded-2xl flex items-center justify-center">
-                      <span className="text-white font-bold text-sm">{userInfo?.nom?.charAt(0) || 'U'}</span>
+                      <span className="text-white font-bold text-sm">{otherUserInfo?.nom?.charAt(0) || 'U'}</span>
                     </div>
                   )}
                   <div>
-                    <h3 className="font-bold">{userInfo?.nom || 'Fournisseur'}</h3>
+                    <h3 className="font-bold">{otherUserInfo?.nom || 'Utilisateur'}</h3>
                     <p className="text-xs text-green-400">En ligne</p>
                   </div>
                 </div>
@@ -300,11 +329,19 @@ export const MessagingPage: React.FC = () => {
                   className="w-full p-4 bg-gray-900/60 backdrop-blur-sm border border-gray-800 rounded-2xl hover:bg-gray-800/60 transition-all"
                 >
                   <div className="flex items-center space-x-4">
-                    <div className="w-12 h-12 bg-gradient-to-br from-blue-500 to-purple-600 rounded-2xl flex items-center justify-center">
-                      <User className="h-6 w-6" />
-                    </div>
+                    {otherUserInfo?.photoUrl ? (
+                      <img 
+                        src={otherUserInfo.photoUrl} 
+                        alt={otherUserInfo.nom}
+                        className="w-12 h-12 object-cover rounded-2xl"
+                      />
+                    ) : (
+                      <div className="w-12 h-12 bg-gradient-to-br from-blue-500 to-purple-600 rounded-2xl flex items-center justify-center">
+                        <span className="text-white font-bold text-sm">{otherUserInfo?.nom?.charAt(0) || 'U'}</span>
+                      </div>
+                    )}
                     <div className="flex-1 text-left">
-                      <p className="font-semibold text-white">Fournisseur</p>
+                      <p className="font-semibold text-white">{otherUserInfo?.nom || 'Utilisateur'}</p>
                       <p className="text-sm text-gray-400 truncate">
                         {conv.messages[conv.messages.length - 1]?.contenu || 'Nouvelle conversation'}
                       </p>
@@ -348,11 +385,19 @@ export const MessagingPage: React.FC = () => {
                 }`}
               >
                 <div className="flex items-center space-x-4">
-                  <div className="w-12 h-12 bg-gradient-to-br from-blue-500 to-purple-600 rounded-2xl flex items-center justify-center">
-                    <User className="h-6 w-6" />
-                  </div>
+                  {otherUserInfo?.photoUrl ? (
+                    <img 
+                      src={otherUserInfo.photoUrl} 
+                      alt={otherUserInfo.nom}
+                      className="w-12 h-12 object-cover rounded-2xl"
+                    />
+                  ) : (
+                    <div className="w-12 h-12 bg-gradient-to-br from-blue-500 to-purple-600 rounded-2xl flex items-center justify-center">
+                      <span className="text-white font-bold text-sm">{otherUserInfo?.nom?.charAt(0) || 'U'}</span>
+                    </div>
+                  )}
                   <div className="flex-1 min-w-0">
-                    <p className="font-semibold text-white truncate">Fournisseur</p>
+                    <p className="font-semibold text-white truncate">{otherUserInfo?.nom || 'Utilisateur'}</p>
                     <p className="text-sm text-gray-400 truncate">
                       {conv.messages[conv.messages.length - 1]?.contenu || 'Nouvelle conversation'}
                     </p>
@@ -374,19 +419,19 @@ export const MessagingPage: React.FC = () => {
               <div className="p-6 bg-gray-900/50 backdrop-blur-xl border-b border-gray-800">
                 <div className="flex items-center justify-between mb-4">
                   <div className="flex items-center space-x-4">
-                    {userInfo?.photoUrl ? (
+                    {otherUserInfo?.photoUrl ? (
                       <img 
-                        src={userInfo.photoUrl} 
-                        alt={userInfo.nom}
+                        src={otherUserInfo.photoUrl} 
+                        alt={otherUserInfo.nom}
                         className="w-12 h-12 object-cover rounded-2xl"
                       />
                     ) : (
                       <div className="w-12 h-12 bg-gradient-to-br from-blue-500 to-purple-600 rounded-2xl flex items-center justify-center">
-                        <span className="text-white font-bold text-lg">{userInfo?.nom?.charAt(0) || 'U'}</span>
+                        <span className="text-white font-bold text-lg">{otherUserInfo?.nom?.charAt(0) || 'U'}</span>
                       </div>
                     )}
                     <div>
-                      <h3 className="text-lg font-bold">{userInfo?.nom || 'Fournisseur'}</h3>
+                      <h3 className="text-lg font-bold">{otherUserInfo?.nom || 'Utilisateur'}</h3>
                       <p className="text-sm text-green-400">En ligne</p>
                     </div>
                   </div>

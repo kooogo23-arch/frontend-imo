@@ -2,12 +2,14 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, Upload, X, Camera, MapPin, DollarSign, Package, FileText, Save } from 'lucide-react';
 import { apiService } from '../services/api';
+import { SoftAlert } from '../components/SoftAlert';
 
 export const AddProductPage: React.FC = () => {
   const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
   const [images, setImages] = useState<File[]>([]);
   const [videos, setVideos] = useState<File[]>([]);
+  const [alert, setAlert] = useState<{show: boolean, type: 'success' | 'error', message: string}>({show: false, type: 'success', message: ''});
   const [formData, setFormData] = useState({
     nom: '',
     description: '',
@@ -21,8 +23,8 @@ export const AddProductPage: React.FC = () => {
   React.useEffect(() => {
     const userType = localStorage.getItem('userType');
     if (userType !== 'fournisseur') {
-      alert('Seuls les fournisseurs peuvent ajouter des produits');
-      navigate('/');
+      setAlert({show: true, type: 'error', message: 'Seuls les fournisseurs peuvent ajouter des produits'});
+      setTimeout(() => navigate('/'), 2000);
     }
   }, [navigate]);
 
@@ -54,7 +56,7 @@ export const AddProductPage: React.FC = () => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!formData.nom || !formData.prix || !formData.ville || (images.length === 0 && videos.length === 0)) {
-      alert('Veuillez remplir tous les champs obligatoires et ajouter au moins une image ou vidéo');
+      setAlert({show: true, type: 'error', message: 'Veuillez remplir tous les champs obligatoires et ajouter au moins une image ou vidéo'});
       return;
     }
 
@@ -91,20 +93,20 @@ export const AddProductPage: React.FC = () => {
       };
 
       await apiService.addProduct(productData);
-      alert('Produit ajouté avec succès!');
-      navigate('/');
+      setAlert({show: true, type: 'success', message: 'Produit ajouté avec succès!'});
+      setTimeout(() => navigate('/'), 1500);
     } catch (error: any) {
       console.error('Erreur:', error);
       if (error.response?.status === 401) {
-        alert('Session expirée. Veuillez vous reconnecter.');
+        setAlert({show: true, type: 'error', message: 'Session expirée. Veuillez vous reconnecter.'});
         localStorage.removeItem('token');
         localStorage.removeItem('userId');
         localStorage.removeItem('userType');
-        navigate('/login');
+        setTimeout(() => navigate('/login'), 2000);
       } else if (error.response?.status === 500) {
-        alert('Erreur serveur. Vérifiez que vous êtes bien connecté et réessayez.');
+        setAlert({show: true, type: 'error', message: 'Erreur serveur. Vérifiez que vous êtes bien connecté et réessayez.'});
       } else {
-        alert('Erreur lors de l\'ajout du produit: ' + (error.response?.data?.message || error.message));
+        setAlert({show: true, type: 'error', message: 'Erreur lors de l\'ajout du produit: ' + (error.response?.data?.message || error.message)});
       }
     } finally {
       setLoading(false);
@@ -347,6 +349,13 @@ export const AddProductPage: React.FC = () => {
           </div>
         </form>
       </div>
+      
+      <SoftAlert
+        show={alert.show}
+        type={alert.type}
+        message={alert.message}
+        onClose={() => setAlert({...alert, show: false})}
+      />
     </div>
   );
 };

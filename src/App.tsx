@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import { LoginPage } from './pages/LoginPage';
+import { RegisterPage } from './pages/RegisterPage';
 import { UnifiedHomePage } from './pages/UnifiedHomePage';
 import { UnifiedProductDetailPage } from './pages/UnifiedProductDetailPage';
 import { MessagingPage } from './pages/MessagingPage';
@@ -10,6 +11,7 @@ import { AddProductPage } from './pages/AddProductPage';
 import { MyProductsPage } from './pages/MyProductsPage';
 import { EditProductPage } from './pages/EditProductPage';
 import { CartPage } from './pages/CartPage';
+import { OrderPage } from './pages/OrderPage';
 import MarketStatistics from './pages/MarketStatistics';
 import { NotificationProvider } from './context/NotificationContext';
 import { FavoritesProvider, useFavorites } from './context/FavoritesContext';
@@ -36,6 +38,7 @@ function App() {
         <Router future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
         <Routes>
           <Route path="/login" element={<LoginPage />} />
+          <Route path="/register" element={<RegisterPage />} />
           <Route path="/" element={<UnifiedHomePage />} />
           <Route path="/product/:id" element={<UnifiedProductDetailPage />} />
           <Route path="/messaging" element={<MessagingPage />} />
@@ -45,6 +48,7 @@ function App() {
           <Route path="/my-products" element={<MyProductsPage />} />
           <Route path="/edit-product/:id" element={<EditProductPage />} />
           <Route path="/cart" element={<CartPage />} />
+          <Route path="/order" element={<OrderPage />} />
           <Route path="/market" element={<MarketStatistics />} />
         </Routes>
           <ToastNotification />

@@ -299,6 +299,7 @@ export const UnifiedProductDetailPage: React.FC = () => {
                   <Heart className={`h-5 w-5 ${isFavorite(produit._id) ? 'fill-current' : ''}`} />
                 </button>
                 <button 
+                  onClick={() => navigate(`/order?productId=${produit._id}&quantity=1`)}
                   className="px-8 py-4 bg-green-600 text-white font-semibold rounded-xl hover:bg-green-700 transition-all"
                 >
                   Acheter
@@ -314,11 +315,19 @@ export const UnifiedProductDetailPage: React.FC = () => {
                 <h2 className="text-xl font-semibold mb-6">Fournisseur</h2>
                 
                 <div className="flex items-center space-x-4 mb-6">
-                  <div className="w-16 h-16 bg-gradient-to-br from-blue-500 to-purple-600 rounded-full flex items-center justify-center">
+                  <button 
+                    onClick={() => navigate(`/profile?userId=${fournisseur._id}&userType=fournisseur`)}
+                    className="w-16 h-16 bg-gradient-to-br from-blue-500 to-purple-600 rounded-full flex items-center justify-center hover:scale-105 transition-transform cursor-pointer"
+                  >
                     <span className="text-white font-bold text-xl">{fournisseur.nom.charAt(0)}</span>
-                  </div>
+                  </button>
                   <div className="flex-1">
-                    <h3 className="font-semibold text-white text-lg">{fournisseur.nom}</h3>
+                    <button 
+                      onClick={() => navigate(`/profile?userId=${fournisseur._id}&userType=fournisseur`)}
+                      className="text-left hover:text-blue-400 transition-colors"
+                    >
+                      <h3 className="font-semibold text-white text-lg">{fournisseur.nom}</h3>
+                    </button>
                     <div className="flex items-center space-x-2 text-sm text-green-400">
                       <Shield className="h-4 w-4" />
                       <span>Vérifié</span>

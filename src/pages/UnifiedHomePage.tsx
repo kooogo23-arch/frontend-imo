@@ -192,9 +192,11 @@ export const UnifiedHomePage: React.FC = () => {
                 </button>
                 <button 
                   onClick={() => navigate('/profile')}
-                  className="p-3 bg-gray-900/80 backdrop-blur-sm rounded-2xl hover:bg-gray-800 transition-all"
+                  className="relative p-1 bg-gray-900/80 backdrop-blur-sm rounded-2xl hover:bg-gray-800 transition-all"
                 >
-                  <User className="h-5 w-5" />
+                  <div className="w-8 h-8 bg-gradient-to-br from-blue-500 to-purple-600 rounded-xl flex items-center justify-center">
+                    <User className="h-4 w-4 text-white" />
+                  </div>
                 </button>
               </div>
               
@@ -254,9 +256,11 @@ export const UnifiedHomePage: React.FC = () => {
                 )}
                 <button 
                   onClick={() => navigate('/profile')}
-                  className="p-3 bg-gray-900/80 backdrop-blur-sm rounded-2xl hover:bg-gray-800 transition-all"
+                  className="relative p-1 bg-gray-900/80 backdrop-blur-sm rounded-2xl hover:bg-gray-800 transition-all"
                 >
-                  <User className="h-5 w-5" />
+                  <div className="w-8 h-8 bg-gradient-to-br from-blue-500 to-purple-600 rounded-xl flex items-center justify-center">
+                    <User className="h-4 w-4 text-white" />
+                  </div>
                 </button>
               </div>
 

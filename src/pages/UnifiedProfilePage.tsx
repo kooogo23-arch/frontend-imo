@@ -1,13 +1,20 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, Settings, Edit, Camera, MapPin, Calendar, Briefcase, Mail, Phone, Globe, Users, Award, TrendingUp, MessageCircle, UserPlus, Share2, MoreHorizontal, Star, Eye, Building, Shield, Link, ExternalLink, Plus, LogOut } from 'lucide-react';
 import { AuthService } from '../services/auth';
+import { apiService } from '../services/api';
 
 export const UnifiedProfilePage: React.FC = () => {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const [user, setUser] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState('about');
+  const [isOwnProfile, setIsOwnProfile] = useState(true);
+  
+  const userId = searchParams.get('userId');
+  const userType = searchParams.get('userType');
+  const currentUserId = AuthService.getUserId();
 
   const [uploading, setUploading] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
@@ -68,62 +75,93 @@ export const UnifiedProfilePage: React.FC = () => {
   };
 
   useEffect(() => {
-    const loadUserData = () => {
-      const userId = localStorage.getItem('userId');
-      const userType = localStorage.getItem('userType');
-      
-      if (!userId || !userType) {
-        navigate('/login');
-        return;
-      }
-
-      // Mock user data basé sur l'utilisateur connecté
-      const userData = {
-        _id: userId,
-        nom: userType === 'fournisseur' ? 'Fournisseur Pro' : 'Client Premium',
-        email: userType === 'fournisseur' ? 'fournisseur@email.com' : 'client@email.com',
-        telephone: '+224 123 456 789',
-        ville: 'Conakry',
-        role: userType,
-        dateInscription: new Date('2023-01-15'),
-        photoProfile: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&h=150&fit=crop&crop=face',
-        photoCouverture: 'https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?w=1200&h=400&fit=crop',
-        entreprise: userType === 'fournisseur' ? 'Matériaux Pro SARL' : 'Entreprise Client',
-        poste: userType === 'fournisseur' ? 'Directeur Commercial' : 'Acheteur',
-        secteur: 'Construction & BTP',
-        bio: userType === 'fournisseur' 
-          ? 'Expert en matériaux de construction avec plus de 15 ans d\'expérience.' 
-          : 'Client professionnel spécialisé dans l\'achat de matériaux de construction.',
-        localisation: 'Conakry, Guinée',
-        siteWeb: 'www.materiauxpro.gn',
-        followers: Math.floor(Math.random() * 2000) + 500,
-        following: Math.floor(Math.random() * 1000) + 200,
-        connections: Math.floor(Math.random() * 800) + 100,
-        verified: true,
-        experience: [
-          {
-            poste: userType === 'fournisseur' ? 'Directeur Commercial' : 'Responsable Achats',
-            entreprise: userType === 'fournisseur' ? 'Matériaux Pro SARL' : 'Entreprise Client',
-            periode: '2020 - Présent',
-            description: userType === 'fournisseur' 
-              ? 'Direction des ventes et développement commercial'
-              : 'Gestion des achats et relations fournisseurs'
+    const loadUserData = async () => {
+      try {
+        let userData;
+        
+        if (userId && userType) {
+          // Charger le profil d'un autre utilisateur
+          setIsOwnProfile(userId === currentUserId);
+          
+          if (userType === 'fournisseur') {
+            const response = await apiService.getFournisseur(userId);
+            userData = { ...response.data, roles: ['fournisseur'] };
+          } else {
+            const response = await apiService.getClient(userId);
+            userData = { ...response.data, roles: ['client'] };
           }
-        ],
-        competences: userType === 'fournisseur' 
-          ? ['Vente B2B', 'Négociation', 'Gestion d\'équipe', 'BTP', 'Logistique']
-          : ['Achat', 'Négociation', 'Gestion de projet', 'BTP', 'Qualité'],
-        certifications: [
-          { nom: 'Certification Qualité ISO 9001', organisme: 'Bureau Veritas', annee: '2023' }
-        ]
-      };
-      
-      setUser(userData);
-      setLoading(false);
+        } else {
+          // Charger son propre profil
+          const token = AuthService.getToken();
+          
+          if (!token) {
+            navigate('/login');
+            return;
+          }
+
+          const response = await fetch(`${process.env.REACT_APP_API_URL || 'http://localhost:5000/api'}/profile`, {
+            headers: {
+              'Authorization': `Bearer ${token}`
+            }
+          });
+          
+          if (!response.ok) {
+            throw new Error('Erreur de récupération du profil');
+          }
+          
+          const data = await response.json();
+          userData = data.user;
+          setIsOwnProfile(true);
+        }
+        
+        // Enrichir avec des données par défaut pour l'interface
+        const enrichedUser = {
+          ...userData,
+          photoProfile: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&h=150&fit=crop&crop=face',
+          photoCouverture: 'https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?w=1200&h=400&fit=crop',
+          entreprise: userData.roles.includes('fournisseur') ? 'Matériaux Pro SARL' : 'Entreprise Client',
+          poste: userData.roles.includes('fournisseur') ? 'Directeur Commercial' : 'Acheteur',
+          secteur: 'Construction & BTP',
+          bio: userData.roles.includes('fournisseur') 
+            ? 'Expert en matériaux de construction avec plus de 15 ans d\'expérience.' 
+            : 'Client professionnel spécialisé dans l\'achat de matériaux de construction.',
+          localisation: userData.adresse || 'Conakry, Guinée',
+          siteWeb: 'www.materiauxpro.gn',
+          followers: Math.floor(Math.random() * 2000) + 500,
+          following: Math.floor(Math.random() * 1000) + 200,
+          connections: Math.floor(Math.random() * 800) + 100,
+          verified: true,
+          experience: [
+            {
+              poste: userData.roles.includes('fournisseur') ? 'Directeur Commercial' : 'Responsable Achats',
+              entreprise: userData.roles.includes('fournisseur') ? 'Matériaux Pro SARL' : 'Entreprise Client',
+              periode: '2020 - Présent',
+              description: userData.roles.includes('fournisseur') 
+                ? 'Direction des ventes et développement commercial'
+                : 'Gestion des achats et relations fournisseurs'
+            }
+          ],
+          competences: userData.roles.includes('fournisseur') 
+            ? ['Vente B2B', 'Négociation', 'Gestion d\'équipe', 'BTP', 'Logistique']
+            : ['Achat', 'Négociation', 'Gestion de projet', 'BTP', 'Qualité'],
+          certifications: [
+            { nom: 'Certification Qualité ISO 9001', organisme: 'Bureau Veritas', annee: '2023' }
+          ]
+        };
+        
+        setUser(enrichedUser);
+      } catch (error) {
+        console.error('Erreur chargement profil:', error);
+        if (isOwnProfile) {
+          AuthService.logout();
+        }
+      } finally {
+        setLoading(false);
+      }
     };
 
     loadUserData();
-  }, [navigate]);
+  }, [navigate, userId, userType, currentUserId]);
 
   if (loading) {
     return (
@@ -157,17 +195,14 @@ export const UnifiedProfilePage: React.FC = () => {
               <button className="p-2 bg-gray-800/50 backdrop-blur-sm rounded-xl hover:bg-gray-700/50 transition-all">
                 <Share2 className="h-5 w-5" />
               </button>
-              <button 
-                onClick={() => {
-                  localStorage.removeItem('token');
-                  localStorage.removeItem('userId');
-                  localStorage.removeItem('userType');
-                  navigate('/login');
-                }}
-                className="p-2 bg-red-600/20 backdrop-blur-sm rounded-xl hover:bg-red-600/30 transition-all border border-red-500/30"
-              >
-                <LogOut className="h-5 w-5 text-red-400" />
-              </button>
+              {isOwnProfile && (
+                <button 
+                  onClick={() => AuthService.logout()}
+                  className="p-2 bg-red-600/20 backdrop-blur-sm rounded-xl hover:bg-red-600/30 transition-all border border-red-500/30"
+                >
+                  <LogOut className="h-5 w-5 text-red-400" />
+                </button>
+              )}
             </div>
           </div>
         </div>
